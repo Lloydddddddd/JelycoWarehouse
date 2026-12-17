@@ -110,13 +110,23 @@ namespace JelycoWarehouse.Services
                     throw new InvalidOperationException(
                         "Unit cost cannot be negative.");
 
-                var stock = await _transactionService
-                    .GetCurrentStockAsync(dtoItem.ItemId);
+                var currentStock = await _transactionService.GetCurrentStockAsync(dtoItem.ItemId);
 
-                if (stock < dtoItem.Quantity)
+                if (currentStock < dtoItem.Quantity)
                 {
                     throw new InvalidOperationException(
-                        $"Not enough stock for item '{item.Name}'. Available: {stock}, Requested: {dtoItem.Quantity}.");
+                        $"Not enough stock for item '{item.Name}'. Available: {currentStock}, Requested: {dtoItem.Quantity}.");
+                }
+
+                // Date-aware check: stock must have been available on/before the release date
+                var stockAsOfReleaseDate = await _transactionService
+                    .GetStockAsOfAsync(dtoItem.ItemId, dto.ReleaseDate);
+
+                if (stockAsOfReleaseDate < dtoItem.Quantity)
+                {
+                    throw new InvalidOperationException(
+                        $"Cannot release item '{item.Name}' on {dto.ReleaseDate:yyyy-MM-dd}. " +
+                        $"Only {stockAsOfReleaseDate} unit(s) were available on or before that date.");
                 }
 
                 release.Items.Add(new WarehouseReleaseItem

@@ -314,5 +314,28 @@ namespace JelycoWarehouse.Services
                     break;
             }
         }
+
+        /// <summary>
+        /// Returns the stock quantity of an item as of a specific date
+        /// (all IN transactions on or before the date minus all OUT transactions on or before the date).
+        /// </summary>
+        public async Task<int> GetStockAsOfAsync(int itemId, DateTime asOfDate)
+        {
+            var transactions = await _context.Transactions
+                .Where(t => t.ItemId == itemId && t.Date.Date <= asOfDate.Date)
+                .ToListAsync();
+
+            int stock = 0;
+
+            foreach (var t in transactions)
+            {
+                if (t.Type == TransactionType.IN)
+                    stock += t.Quantity;
+                else if (t.Type == TransactionType.OUT)
+                    stock -= t.Quantity;
+            }
+
+            return stock;
+        }
     }
 }
