@@ -21,5 +21,12 @@ namespace JelycoWarehouse.Models
 
         public ICollection<Transaction> Transactions { get; set; }
             = new List<Transaction>();
+
+        public bool IsVoided { get; set; } = false;
+
+        [MaxLength(500)]
+        public string? VoidReason { get; set; }
+
+        public DateTime? VoidedAt { get; set; }
     }
 }

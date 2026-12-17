@@ -8,4 +8,10 @@ export interface WarehouseRelease {
   grandTotal: number;
 
   items: WarehouseReleaseItem[];
+
+  isVoided: boolean;
+
+  voidReason?: string | null;
+  
+  voidedAt?: string | null;
 }

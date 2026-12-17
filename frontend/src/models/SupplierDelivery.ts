@@ -14,4 +14,10 @@ export interface SupplierDelivery {
   grandTotal: number;
 
   items: SupplierDeliveryItem[];
+
+  isVoided: boolean;
+
+  voidReason?: string | null;
+  
+  voidedAt?: string | null;
 }

@@ -1,4 +1,5 @@
 ﻿using JelycoWarehouse.Models;
+using System.ComponentModel.DataAnnotations;
 
 public class SupplierDelivery
 {
@@ -24,4 +25,11 @@ public class SupplierDelivery
         = new List<Transaction>();
 
     public Supplier? Supplier { get; set; }
+
+    public bool IsVoided { get; set; } = false;
+
+    [MaxLength(500)]
+    public string? VoidReason { get; set; }
+
+    public DateTime? VoidedAt { get; set; }
 }

@@ -35,3 +35,14 @@ export async function createSupplierDelivery(
 
   return response.json();
 }
+
+export async function voidSupplierDelivery(id: number, reason: string) {
+  const response = await apiClient(
+    `${API.supplierDeliveries.byId(id)}/void`,
+    {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }
+  );
+  return response.json();
+}

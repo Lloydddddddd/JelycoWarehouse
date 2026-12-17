@@ -200,5 +200,26 @@ namespace JelycoWarehouse.Services
 
             await _deliveryRepo.DeleteAsync(delivery);
         }
+
+        public async Task VoidAsync(int id, string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                throw new InvalidOperationException("A void reason is required.");
+
+            var delivery = await _deliveryRepo.GetByIdAsync(id)
+                ?? throw new KeyNotFoundException("Supplier delivery not found.");
+
+            if (delivery.IsVoided)
+                throw new InvalidOperationException("This delivery is already voided.");
+
+            // Reverse stock (existing helper deletes the related IN transactions)
+            await _transactionService.DeleteBySupplierDeliveryAsync(id);
+
+            delivery.IsVoided = true;
+            delivery.VoidReason = reason.Trim();
+            delivery.VoidedAt = DateTime.UtcNow;
+
+            await _deliveryRepo.UpdateAsync(delivery);
+        }
     }
 }

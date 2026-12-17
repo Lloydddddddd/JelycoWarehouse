@@ -3,6 +3,7 @@ using JelycoWarehouse.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using JelycoWarehouse.DTOs.Common;
 
 namespace JelycoWarehouse.Controllers
 {
@@ -70,6 +71,14 @@ namespace JelycoWarehouse.Controllers
             await _deliveryService.DeleteAsync(id);
 
             return NoContent();
+        }
+
+        [Authorize(Roles = "Admin,Manager,Staff")]
+        [HttpPost("{id}/void")]
+        public async Task<IActionResult> VoidDelivery(int id, VoidRequestDto dto)
+        {
+            await _deliveryService.VoidAsync(id, dto.Reason);
+            return Ok(new { message = "Delivery voided successfully." });
         }
     }
 }

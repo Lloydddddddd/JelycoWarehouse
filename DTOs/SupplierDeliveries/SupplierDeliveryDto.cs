@@ -1,4 +1,5 @@
 ﻿using JelycoWarehouse.DTOs.SupplierDeliveries;
+using System.ComponentModel.DataAnnotations;
 
 public class SupplierDeliveryDto
 {
@@ -16,4 +17,11 @@ public class SupplierDeliveryDto
     public decimal GrandTotal { get; set; }
 
     public List<SupplierDeliveryItemDto> Items { get; set; } = new();
+
+    public bool IsVoided { get; set; } = false;
+
+    [MaxLength(500)]
+    public string? VoidReason { get; set; }
+
+    public DateTime? VoidedAt { get; set; }
 }

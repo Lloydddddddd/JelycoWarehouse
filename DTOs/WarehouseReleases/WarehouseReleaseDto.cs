@@ -1,4 +1,6 @@
-﻿namespace JelycoWarehouse.DTOs.WarehouseReleases
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace JelycoWarehouse.DTOs.WarehouseReleases
 {
     public class WarehouseReleaseDto
     {
@@ -14,5 +16,12 @@
 
         public List<WarehouseReleaseItemDto> Items { get; set; }
             = new();
+
+        public bool IsVoided { get; set; } = false;
+
+        [MaxLength(500)]
+        public string? VoidReason { get; set; }
+
+        public DateTime? VoidedAt { get; set; }
     }
 }

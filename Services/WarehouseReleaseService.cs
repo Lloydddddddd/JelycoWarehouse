@@ -32,6 +32,8 @@ namespace JelycoWarehouse.Services
                 ReleaseDate = r.ReleaseDate,
                 Destination = r.Destination,
                 GrandTotal = r.GrandTotal,
+                IsVoided = r.IsVoided,
+                VoidReason = r.VoidReason,
 
                 Items = r.Items.Select(i => new WarehouseReleaseItemDto
                 {
@@ -58,6 +60,8 @@ namespace JelycoWarehouse.Services
                 ReleaseDate = release.ReleaseDate,
                 Destination = release.Destination,
                 GrandTotal = release.GrandTotal,
+                IsVoided = release.IsVoided,
+                VoidReason = release.VoidReason,
 
                 Items = release.Items.Select(i => new WarehouseReleaseItemDto
                 {
@@ -212,6 +216,27 @@ namespace JelycoWarehouse.Services
                 .Max();
 
             return $"WR-{(maxNumber + 1):D4}";
+        }
+
+        public async Task VoidAsync(int id, string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                throw new InvalidOperationException("A void reason is required.");
+
+            var release = await _releaseRepo.GetByIdAsync(id)
+                ?? throw new KeyNotFoundException("Warehouse release not found.");
+
+            if (release.IsVoided)
+                throw new InvalidOperationException("This release is already voided.");
+
+            // Reverse stock (existing helper deletes the related OUT transactions)
+            await _transactionService.DeleteByWarehouseReleaseAsync(id);
+
+            release.IsVoided = true;
+            release.VoidReason = reason.Trim();
+            release.VoidedAt = DateTime.UtcNow;
+
+            await _releaseRepo.UpdateAsync(release);
         }
     }
 }

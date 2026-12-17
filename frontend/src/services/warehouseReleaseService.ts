@@ -35,3 +35,14 @@ export async function createWarehouseRelease(
 
   return response.json();
 }
+
+export async function voidWarehouseRelease(id: number, reason: string) {
+  const response = await apiClient(
+    `${API.warehouseReleases.byId(id)}/void`,
+    {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }
+  );
+  return response.json();
+}
