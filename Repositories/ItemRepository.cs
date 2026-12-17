@@ -75,5 +75,31 @@ namespace JelycoWarehouse.Repositories
 
             await _context.SaveChangesAsync();
         }
+
+        public async Task<bool> ExistsAsync(
+            string name,
+            int brandId,
+            string category,
+            string kind,
+            string size,
+            string color,
+            int? excludeId = null)
+        {
+            var query = _context.Items.AsQueryable();
+
+            if (excludeId.HasValue)
+            {
+                query = query.Where(i => i.Id != excludeId.Value);
+            }
+
+            return await query.AnyAsync(i =>
+                i.Name.ToLower() == name.ToLower() &&
+                i.BrandId == brandId &&
+                i.Category.ToLower() == category.ToLower() &&
+                i.Kind.ToLower() == kind.ToLower() &&
+                i.Size.ToLower() == size.ToLower() &&
+                i.Color.ToLower() == color.ToLower()
+            );
+        }
     }
 }

@@ -12,5 +12,13 @@ namespace JelycoWarehouse.Interfaces
         Task UpdateAsync(Item item);
         Task DeactivateAsync(int id);
         Task ActivateAsync(int id);
+        Task<bool> ExistsAsync(
+            string name,
+            int brandId,
+            string category,
+            string kind,
+            string size,
+            string color,
+            int? excludeId = null);
     }
 }

@@ -53,6 +53,17 @@ namespace JelycoWarehouse.Services
             if (item.ReorderLevel < 0)
                 throw new InvalidOperationException("Reorder level cannot be negative.");
 
+            if (await _itemRepo.ExistsAsync(
+                    item.Name,
+                    item.BrandId,
+                    item.Category,
+                    item.Kind,
+                    item.Size,
+                    item.Color))
+            {
+                throw new InvalidOperationException("This item already exists.");
+            }
+
             await _itemRepo.AddAsync(item);
         }
 
@@ -68,6 +79,18 @@ namespace JelycoWarehouse.Services
 
             if (item.ReorderLevel < 0)
                 throw new InvalidOperationException("Reorder level cannot be negative.");
+
+            if (await _itemRepo.ExistsAsync(
+                    item.Name,
+                    item.BrandId,
+                    item.Category,
+                    item.Kind,
+                    item.Size,
+                    item.Color,
+                    excludeId: item.Id))
+            {
+                throw new InvalidOperationException("This item already exists.");
+            }
 
             await _itemRepo.UpdateAsync(item);
         }
