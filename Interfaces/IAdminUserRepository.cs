@@ -11,7 +11,7 @@ namespace JelycoWarehouse.Interfaces
 
         Task<OperationResultDto> UpdateUserAsync(string id, UpdateUserDto dto);
 
-        Task<OperationResultDto> UpdateUserStatusAsync(string id, bool isActive);
+        Task<OperationResultDto> UpdateUserStatusAsync(string id, bool isActive, string? currentUserId = null);
 
     }
 }

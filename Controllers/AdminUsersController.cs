@@ -58,11 +58,11 @@ namespace JelycoWarehouse.Controllers
         }
 
         [HttpPatch("{id}/status")]
-        public async Task<IActionResult> UpdateUserStatus(
-            string id,
-            UpdateUserStatusDto dto)
+        public async Task<IActionResult> UpdateUserStatus(string id, UpdateUserStatusDto dto)
         {
-            var result = await _service.UpdateUserStatusAsync(id, dto.IsActive);
+            var currentUserId = User.FindFirst("uid")?.Value;
+
+            var result = await _service.UpdateUserStatusAsync(id, dto.IsActive, currentUserId);
 
             if (!result.Success)
             {

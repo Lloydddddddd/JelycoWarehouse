@@ -164,7 +164,10 @@ namespace JelycoWarehouse.Repositories
             };
         }
 
-        public async Task<OperationResultDto> UpdateUserStatusAsync(string id, bool isActive)
+        public async Task<OperationResultDto> UpdateUserStatusAsync(
+            string id,
+            bool isActive,
+            string? currentUserId = null)
         {
             var user = await _userManager.FindByIdAsync(id);
 
@@ -177,7 +180,24 @@ namespace JelycoWarehouse.Repositories
                 };
             }
 
+            // Prevent admin from deactivating their own account
+            if (!isActive && currentUserId != null && user.Id == currentUserId)
+            {
+                return new OperationResultDto
+                {
+                    Success = false,
+                    Message = "You cannot deactivate your own account. Another admin must do this."
+                };
+            }
+
             user.IsActive = isActive;
+
+            // Immediately revoke access: clear refresh token so existing sessions die
+            if (!isActive)
+            {
+                user.RefreshToken = null;
+                user.RefreshTokenExpiryTime = null;
+            }
 
             var result = await _userManager.UpdateAsync(user);
 

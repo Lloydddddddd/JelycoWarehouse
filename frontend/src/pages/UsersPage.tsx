@@ -27,6 +27,7 @@ import type { User } from "../models/user";
 import type { CreateUserRequest } from "../models/CreateUserRequest";
 import type { UpdateUserRequest } from "../models/UpdateUserRequest";
 import type { OperationResult } from "../models/OperationResult";
+import { useAuth } from "../context/AuthContext";
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -46,6 +47,8 @@ export default function UsersPage() {
     message: "",
     type: "success" as "success" | "error",
   });
+
+  const { user: currentUser } = useAuth();
 
   useEffect(() => {
     loadUsers();
@@ -195,12 +198,15 @@ export default function UsersPage() {
             {user.isActive ? "● Active" : "● Inactive"}
           </span>
 
-          <Button
-            variant={user.isActive ? "danger" : "secondary"}
-            onClick={() => setSelectedStatusUser(user)}
-          >
-            {user.isActive ? "Deactivate" : "Activate"}
-          </Button>
+          {/* Prevent self-deactivation in the UI */}
+          {currentUser?.id !== user.id && (
+            <Button
+              variant={user.isActive ? "danger" : "secondary"}
+              onClick={() => setSelectedStatusUser(user)}
+            >
+              {user.isActive ? "Deactivate" : "Activate"}
+            </Button>
+          )}
         </div>
       ),
     },

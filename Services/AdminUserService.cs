@@ -28,9 +28,9 @@ namespace JelycoWarehouse.Services
             return _repository.UpdateUserAsync(id, dto);
         }
 
-        public Task<OperationResultDto> UpdateUserStatusAsync(string id, bool isActive)
+        public Task<OperationResultDto> UpdateUserStatusAsync(string id, bool isActive, string? currentUserId = null)
         {
-            return _repository.UpdateUserStatusAsync(id, isActive);
+            return _repository.UpdateUserStatusAsync(id, isActive, currentUserId);
         }
     }
 }

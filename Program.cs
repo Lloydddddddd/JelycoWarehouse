@@ -85,6 +85,30 @@ builder.Services
 
             ClockSkew = TimeSpan.Zero
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userManager = context.HttpContext.RequestServices
+                    .GetRequiredService<UserManager<ApplicationUser>>();
+
+                var userId = context.Principal?.FindFirst("uid")?.Value;
+
+                if (string.IsNullOrEmpty(userId))
+                {
+                    context.Fail("Invalid token.");
+                    return;
+                }
+
+                var user = await userManager.FindByIdAsync(userId);
+
+                if (user == null || !user.IsActive)
+                {
+                    context.Fail("User account is inactive.");
+                }
+            }
+        };
     });
 
 // Swagger
