@@ -111,7 +111,11 @@ export default function App() {
 
           <Route
             path="/users"
-            element={<UsersPage />}
+            element={
+              <RoleProtectedRoute allowedRoles={["Admin"]}>
+                <UsersPage />
+              </RoleProtectedRoute>
+            }
           />
         </Route>
 
