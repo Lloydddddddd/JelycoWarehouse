@@ -223,20 +223,11 @@ namespace JelycoWarehouse.Services
             if (string.IsNullOrWhiteSpace(reason))
                 throw new InvalidOperationException("A void reason is required.");
 
-            var release = await _releaseRepo.GetByIdAsync(id)
-                ?? throw new KeyNotFoundException("Warehouse release not found.");
-
-            if (release.IsVoided)
-                throw new InvalidOperationException("This release is already voided.");
-
-            // Reverse stock (existing helper deletes the related OUT transactions)
+            // 1. Reverse stock first
             await _transactionService.DeleteByWarehouseReleaseAsync(id);
 
-            release.IsVoided = true;
-            release.VoidReason = reason.Trim();
-            release.VoidedAt = DateTime.UtcNow;
-
-            await _releaseRepo.UpdateAsync(release);
+            // 2. Mark as voided (clean tracked update)
+            await _releaseRepo.MarkAsVoidedAsync(id, reason);
         }
     }
 }

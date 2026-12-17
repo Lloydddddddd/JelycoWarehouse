@@ -65,5 +65,23 @@ namespace JelycoWarehouse.Repositories
 
             await _context.SaveChangesAsync();
         }
+
+        public async Task MarkAsVoidedAsync(int id, string reason)
+        {
+            var release = await _context.WarehouseReleases
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (release == null)
+                throw new KeyNotFoundException("Warehouse release not found.");
+
+            if (release.IsVoided)
+                throw new InvalidOperationException("This release is already voided.");
+
+            release.IsVoided = true;
+            release.VoidReason = reason.Trim();
+            release.VoidedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+        }
     }
 }

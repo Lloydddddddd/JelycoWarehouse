@@ -56,6 +56,11 @@ namespace JelycoWarehouse.Repositories
 
         public async Task UpdateAsync(SupplierDelivery delivery)
         {
+            // Detach any navigation properties so we only update the root entity
+            delivery.Items = null!;
+            delivery.Transactions = null!;
+            delivery.Supplier = null;
+
             _context.SupplierDeliveries.Update(delivery);
             await _context.SaveChangesAsync();
         }
@@ -63,8 +68,25 @@ namespace JelycoWarehouse.Repositories
         public async Task DeleteAsync(SupplierDelivery delivery)
         {
             _context.SupplierDeliveryItems.RemoveRange(delivery.Items);
-
             _context.SupplierDeliveries.Remove(delivery);
+            await _context.SaveChangesAsync();
+        }
+
+        // Safer void update – only touches the void columns
+        public async Task MarkAsVoidedAsync(int id, string reason)
+        {
+            var delivery = await _context.SupplierDeliveries
+                .FirstOrDefaultAsync(d => d.Id == id);
+
+            if (delivery == null)
+                throw new KeyNotFoundException("Supplier delivery not found.");
+
+            if (delivery.IsVoided)
+                throw new InvalidOperationException("This delivery is already voided.");
+
+            delivery.IsVoided = true;
+            delivery.VoidReason = reason.Trim();
+            delivery.VoidedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
         }

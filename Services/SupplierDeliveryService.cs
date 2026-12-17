@@ -36,6 +36,9 @@ namespace JelycoWarehouse.Services
                 DeliveryReference = d.DeliveryReference,
                 DeliveryDate = d.DeliveryDate,
                 GrandTotal = d.GrandTotal,
+                IsVoided = d.IsVoided,
+                VoidReason = d.VoidReason,
+                VoidedAt = d.VoidedAt,
 
                 Items = d.Items.Select(i => new SupplierDeliveryItemDto
                 {
@@ -64,6 +67,9 @@ namespace JelycoWarehouse.Services
                 DeliveryReference = delivery.DeliveryReference,
                 DeliveryDate = delivery.DeliveryDate,
                 GrandTotal = delivery.GrandTotal,
+                IsVoided = delivery.IsVoided,
+                VoidReason = delivery.VoidReason,
+                VoidedAt = delivery.VoidedAt,
 
                 Items = delivery.Items.Select(i => new SupplierDeliveryItemDto
                 {
@@ -77,32 +83,26 @@ namespace JelycoWarehouse.Services
             };
         }
 
-        public async Task<SupplierDeliveryDto> AddAsync(
-            SupplierDeliveryCreateDto dto)
+        public async Task<SupplierDeliveryDto> AddAsync(SupplierDeliveryCreateDto dto)
         {
             dto.DeliveryReference = dto.DeliveryReference.Trim();
 
             if (string.IsNullOrWhiteSpace(dto.DeliveryReference))
-                throw new InvalidOperationException(
-                    "Delivery reference is required.");
+                throw new InvalidOperationException("Delivery reference is required.");
 
             if (dto.DeliveryDate.Date < DateTime.Today)
-                throw new InvalidOperationException(
-                    "Delivery date cannot be in the past.");
+                throw new InvalidOperationException("Delivery date cannot be in the past.");
 
             if (await _deliveryRepo.ExistsByReferenceAsync(dto.DeliveryReference))
-                throw new InvalidOperationException(
-                    "A delivery with this reference already exists.");
+                throw new InvalidOperationException("A delivery with this reference already exists.");
 
             var supplier = await _supplierRepo.GetByIdAsync(dto.SupplierId);
 
             if (supplier == null)
-                throw new KeyNotFoundException(
-                    "Supplier not found.");
+                throw new KeyNotFoundException("Supplier not found.");
 
             if (dto.Items.Count == 0)
-                throw new InvalidOperationException(
-                    "A delivery must contain at least one item.");
+                throw new InvalidOperationException("A delivery must contain at least one item.");
 
             var delivery = new SupplierDelivery
             {
@@ -116,28 +116,23 @@ namespace JelycoWarehouse.Services
                 var item = await _itemRepo.GetByIdAsync(dtoItem.ItemId);
 
                 if (item == null)
-                    throw new KeyNotFoundException(
-                        $"Item {dtoItem.ItemId} was not found.");
+                    throw new KeyNotFoundException($"Item {dtoItem.ItemId} was not found.");
 
                 if (dtoItem.Quantity <= 0)
-                    throw new InvalidOperationException(
-                        "Quantity must be greater than zero.");
+                    throw new InvalidOperationException("Quantity must be greater than zero.");
 
                 if (dtoItem.UnitCost < 0)
-                    throw new InvalidOperationException(
-                        "Unit cost cannot be negative.");
+                    throw new InvalidOperationException("Unit cost cannot be negative.");
 
-                if (dtoItem.ExpiryDate.HasValue && dtoItem.ExpiryDate.Value.Date < dto.DeliveryDate.Date)
+                if (dtoItem.ExpiryDate.HasValue &&
+                    dtoItem.ExpiryDate.Value.Date < dto.DeliveryDate.Date)
                 {
                     throw new InvalidOperationException(
                         "Expiry date cannot be earlier than the delivery date. Item would already be expired.");
                 }
 
-                // Update the item's latest expiry date and cost price
                 item.ExpiryDate = dtoItem.ExpiryDate;
                 item.CostPrice = dtoItem.UnitCost;
-
-                // Save the updated item
                 await _itemRepo.UpdateAsync(item);
 
                 delivery.Items.Add(new SupplierDeliveryItem
@@ -150,22 +145,20 @@ namespace JelycoWarehouse.Services
                 });
             }
 
-            delivery.GrandTotal =
-                delivery.Items.Sum(i => i.TotalCost);
+            delivery.GrandTotal = delivery.Items.Sum(i => i.TotalCost);
 
             await _deliveryRepo.AddAsync(delivery);
 
             foreach (var item in delivery.Items)
             {
-                await _transactionService.AddAsync(
-                    new Transaction
-                    {
-                        ItemId = item.ItemId,
-                        SupplierDeliveryId = delivery.Id,
-                        Quantity = item.Quantity,
-                        Type = TransactionType.IN,
-                        Date = dto.DeliveryDate
-                    });
+                await _transactionService.AddAsync(new Transaction
+                {
+                    ItemId = item.ItemId,
+                    SupplierDeliveryId = delivery.Id,
+                    Quantity = item.Quantity,
+                    Type = TransactionType.IN,
+                    Date = dto.DeliveryDate
+                });
             }
 
             return new SupplierDeliveryDto
@@ -176,6 +169,9 @@ namespace JelycoWarehouse.Services
                 DeliveryReference = delivery.DeliveryReference,
                 DeliveryDate = delivery.DeliveryDate,
                 GrandTotal = delivery.GrandTotal,
+                IsVoided = false,
+                VoidReason = null,
+                VoidedAt = null,
 
                 Items = delivery.Items.Select(i => new SupplierDeliveryItemDto
                 {
@@ -197,7 +193,6 @@ namespace JelycoWarehouse.Services
                 throw new Exception("Supplier delivery not found.");
 
             await _transactionService.DeleteBySupplierDeliveryAsync(id);
-
             await _deliveryRepo.DeleteAsync(delivery);
         }
 
@@ -206,20 +201,11 @@ namespace JelycoWarehouse.Services
             if (string.IsNullOrWhiteSpace(reason))
                 throw new InvalidOperationException("A void reason is required.");
 
-            var delivery = await _deliveryRepo.GetByIdAsync(id)
-                ?? throw new KeyNotFoundException("Supplier delivery not found.");
-
-            if (delivery.IsVoided)
-                throw new InvalidOperationException("This delivery is already voided.");
-
-            // Reverse stock (existing helper deletes the related IN transactions)
+            // 1. Reverse stock first
             await _transactionService.DeleteBySupplierDeliveryAsync(id);
 
-            delivery.IsVoided = true;
-            delivery.VoidReason = reason.Trim();
-            delivery.VoidedAt = DateTime.UtcNow;
-
-            await _deliveryRepo.UpdateAsync(delivery);
+            // 2. Mark as voided using a clean tracked update (no navigation conflict)
+            await _deliveryRepo.MarkAsVoidedAsync(id, reason);
         }
     }
 }

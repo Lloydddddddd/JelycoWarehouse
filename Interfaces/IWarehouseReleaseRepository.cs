@@ -15,5 +15,7 @@ namespace JelycoWarehouse.Interfaces
         Task UpdateAsync(WarehouseRelease release);
 
         Task DeleteAsync(WarehouseRelease release);
+
+        Task MarkAsVoidedAsync(int id, string reason);
     }
 }
