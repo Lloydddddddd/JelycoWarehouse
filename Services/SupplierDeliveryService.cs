@@ -127,6 +127,12 @@ namespace JelycoWarehouse.Services
                     throw new InvalidOperationException(
                         "Unit cost cannot be negative.");
 
+                if (dtoItem.ExpiryDate.HasValue && dtoItem.ExpiryDate.Value.Date < dto.DeliveryDate.Date)
+                {
+                    throw new InvalidOperationException(
+                        "Expiry date cannot be earlier than the delivery date. Item would already be expired.");
+                }
+
                 // Update the item's latest expiry date and cost price
                 item.ExpiryDate = dtoItem.ExpiryDate;
                 item.CostPrice = dtoItem.UnitCost;

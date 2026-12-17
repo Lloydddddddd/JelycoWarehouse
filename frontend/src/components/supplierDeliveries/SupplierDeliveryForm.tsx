@@ -370,6 +370,7 @@ export default function SupplierDeliveryForm({
                 <Input
                   label=""
                   type="date"
+                  min={form.deliveryDate}
                   value={deliveryItem.expiryDate ?? ""}
                   onChange={(e) =>
                     updateItem(
