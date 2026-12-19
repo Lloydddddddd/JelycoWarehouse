@@ -303,9 +303,47 @@ export default function ItemsPage() {
             accessor: "color",
             sortable: true,
           },
+          
           {
             header: "Stock",
             accessor: "quantity",
+            sortable: true,
+            render: (item: Item) => {
+              const isOutOfStock =
+                item.quantity <= 0;
+
+              const isLowStock =
+                item.quantity > 0 &&
+                item.quantity <= item.reorderLevel;
+
+              return (
+                <div className={styles.stockCell}>
+                  <span className={styles.stockQuantity}>
+                    {item.quantity}
+                  </span>
+
+                  {item.isActive && isOutOfStock && (
+                    <span
+                      className={`${styles.stockBadge} ${styles.outOfStock}`}
+                    >
+                      Out of Stock
+                    </span>
+                  )}
+
+                  {item.isActive && isLowStock && (
+                    <span
+                      className={`${styles.stockBadge} ${styles.lowStock}`}
+                    >
+                      Low Stock
+                    </span>
+                  )}
+                </div>
+              );
+            },
+          },
+          {
+            header: "Reorder Level",
+            accessor: "reorderLevel",
             sortable: true,
           },
           {
