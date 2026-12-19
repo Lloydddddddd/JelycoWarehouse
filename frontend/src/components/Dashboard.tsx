@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
 import styles from "./Dashboard.module.css";
 import LoadingSpinner from "./common/LoadingSpinner";
 
@@ -17,8 +23,19 @@ import Button from "./ui/Button";
 import { getDashboard } from "../services/dashboardService";
 import type { Dashboard as DashboardModel } from "../models/Dashboard";
 
+import { useAuth } from "../context/AuthContext";
+
+import {
+  canManageInventory,
+  canOperateWarehouse,
+  canViewReports,
+} from "../utils/permissions";
+
 export default function Dashboard() {
-  const [data, setData] = useState<DashboardModel | null>(null);
+  const { user } = useAuth();
+
+  const [data, setData] =
+    useState<DashboardModel | null>(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -54,6 +71,31 @@ export default function Dashboard() {
     })}`;
   }
 
+  // Feature #23: Respect existing role permissions.
+  const inventoryReportLink = canViewReports(user)
+    ? "/reports?type=inventory"
+    : undefined;
+
+  const lowStockReportLink = canViewReports(user)
+    ? "/reports?type=lowStock"
+    : undefined;
+
+  const itemsLink = canManageInventory(user)
+    ? "/items"
+    : inventoryReportLink;
+
+  const deliveriesLink = canOperateWarehouse(user)
+    ? "/supplier-deliveries"
+    : canViewReports(user)
+      ? "/reports?type=deliveries"
+      : undefined;
+
+  const releasesLink = canOperateWarehouse(user)
+    ? "/warehouse-releases"
+    : canViewReports(user)
+      ? "/reports?type=releases"
+      : undefined;
+
   if (loading) {
     return (
       <LoadingSpinner text="Loading dashboard..." />
@@ -88,36 +130,42 @@ export default function Dashboard() {
         title="Total Items"
         value={data.totalItems}
         icon={<FiPackage />}
+        to={itemsLink}
       />
 
       <StatCard
         title="Total Stock"
         value={data.totalStock}
         icon={<FiArchive />}
+        to={inventoryReportLink}
       />
 
       <StatCard
         title="Inventory Value"
         value={formatCurrency(data.inventoryValue)}
         icon={<FiDollarSign />}
+        to={inventoryReportLink}
       />
 
       <StatCard
         title="Low Stock Items"
         value={data.lowStockItems}
         icon={<FiAlertTriangle />}
+        to={lowStockReportLink}
       />
 
       <StatCard
         title="Stock In"
         value={data.totalIn}
         icon={<FiArrowDownCircle />}
+        to={deliveriesLink}
       />
 
       <StatCard
         title="Stock Out"
         value={data.totalOut}
         icon={<FiArrowUpCircle />}
+        to={releasesLink}
       />
     </div>
   );

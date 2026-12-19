@@ -9,6 +9,7 @@ import SearchBar from "../components/common/SearchBar";
 import DataTable from "../components/common/DataTable";
 import Button from "../components/ui/Button";
 import ReportCard from "../components/reports/ReportCard";
+import { useSearchParams } from "react-router-dom";
 
 import {
   FiPrinter,
@@ -30,8 +31,19 @@ const reportDateFields: Partial<Record<ReportType, string>> = {
 };
 
 export default function ReportsPage() {
-  const [selectedReport, setSelectedReport] =
-    useState<ReportType>("inventory");
+  const [searchParams, setSearchParams] =
+  useSearchParams();
+
+  const requestedReport = searchParams.get("type");
+
+  const selectedReport: ReportType =
+    requestedReport &&
+    Object.prototype.hasOwnProperty.call(
+      reportConfigs,
+      requestedReport
+    )
+      ? (requestedReport as ReportType)
+      : "inventory";
 
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +72,10 @@ export default function ReportsPage() {
 
     async function load() {
       setLoading(true);
+      setRows([]);
+      setSearch("");
+      setFromDate("");
+      setToDate("");
       setError("");
 
       try {
@@ -152,11 +168,12 @@ export default function ReportsPage() {
 
     setRows([]);
     setLoading(true);
-    setSelectedReport(report);
     setSearch("");
     setFromDate("");
     setToDate("");
     setError("");
+
+    setSearchParams({ type: report });
   }
 
   function clearFilters() {
