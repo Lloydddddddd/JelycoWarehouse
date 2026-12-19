@@ -125,6 +125,18 @@ namespace JelycoWarehouse.Models
                 .HasForeignKey(t => t.WarehouseReleaseId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            builder.Entity<Transaction>()
+                .HasOne(t => t.RecordedByUser)
+                .WithMany()
+                .HasForeignKey(t => t.RecordedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.Entity<Transaction>()
+                .HasOne(t => t.RecordedByUser)
+                .WithMany()
+                .HasForeignKey(t => t.RecordedByUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
             // =========================
             // Seed Brands
             // =========================

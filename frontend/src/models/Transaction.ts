@@ -10,4 +10,8 @@ export interface Transaction {
   type: string;
 
   date: string;
+
+  reference?: string;
+
+  recordedBy?: string;
 }

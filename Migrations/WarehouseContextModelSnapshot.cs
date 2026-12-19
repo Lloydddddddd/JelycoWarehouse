@@ -387,12 +387,22 @@ namespace JelycoWarehouse.Migrations
                     b.Property<decimal>("GrandTotal")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<bool>("IsVoided")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("ReleaseDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("ReleaseReference")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -582,8 +592,18 @@ namespace JelycoWarehouse.Migrations
                     b.Property<decimal>("GrandTotal")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<bool>("IsVoided")
+                        .HasColumnType("bit");
+
                     b.Property<int>("SupplierId")
                         .HasColumnType("int");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -647,6 +667,9 @@ namespace JelycoWarehouse.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<string>("RecordedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int?>("SupplierDeliveryId")
                         .HasColumnType("int");
 
@@ -661,6 +684,8 @@ namespace JelycoWarehouse.Migrations
                     b.HasIndex("InventoryAdjustmentId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("RecordedByUserId");
 
                     b.HasIndex("SupplierDeliveryId");
 
@@ -816,6 +841,11 @@ namespace JelycoWarehouse.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("JelycoWarehouse.Models.ApplicationUser", "RecordedByUser")
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("SupplierDelivery", "SupplierDelivery")
                         .WithMany("Transactions")
                         .HasForeignKey("SupplierDeliveryId")
@@ -829,6 +859,8 @@ namespace JelycoWarehouse.Migrations
                     b.Navigation("InventoryAdjustment");
 
                     b.Navigation("Item");
+
+                    b.Navigation("RecordedByUser");
 
                     b.Navigation("SupplierDelivery");
 

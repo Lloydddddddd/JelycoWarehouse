@@ -8,10 +8,14 @@ namespace JelycoWarehouse.Services
     public class TransactionService
     {
         private readonly WarehouseContext _context;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public TransactionService(WarehouseContext context)
+        public TransactionService(
+            WarehouseContext context,
+            IHttpContextAccessor httpContextAccessor)
         {
             _context = context;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         // =========================
@@ -20,8 +24,7 @@ namespace JelycoWarehouse.Services
 
         public async Task<List<Transaction>> GetAllAsync()
         {
-            return await _context.Transactions
-                .Include(t => t.Item)
+            return await TransactionQuery()
                 .OrderByDescending(t => t.Date)
                 .ToListAsync();
         }
@@ -32,8 +35,7 @@ namespace JelycoWarehouse.Services
 
         public async Task<Transaction?> GetByIdAsync(int id)
         {
-            return await _context.Transactions
-                .Include(t => t.Item)
+            return await TransactionQuery()
                 .FirstOrDefaultAsync(t => t.Id == id);
         }
 
@@ -43,6 +45,19 @@ namespace JelycoWarehouse.Services
 
         public async Task AddAsync(Transaction transaction)
         {
+            var user = _httpContextAccessor.HttpContext?.User;
+
+            var userId = user?.FindFirst("uid")?.Value;
+
+            if (user?.Identity?.IsAuthenticated != true ||
+                string.IsNullOrWhiteSpace(userId))
+            {
+                throw new UnauthorizedAccessException(
+                    "An authenticated user is required to record a transaction.");
+            }
+
+            transaction.RecordedByUserId = userId;
+
             using var dbTransaction =
                 await _context.Database.BeginTransactionAsync();
 
@@ -50,7 +65,8 @@ namespace JelycoWarehouse.Services
             {
                 ValidateTransaction(transaction);
 
-                var item = await _context.Items.FindAsync(transaction.ItemId);
+                var item = await _context.Items
+                    .FindAsync(transaction.ItemId);
 
                 if (item == null)
                     throw new Exception("Item not found");
@@ -202,15 +218,12 @@ namespace JelycoWarehouse.Services
         // =========================
 
         public async Task<List<Transaction>> GetFilteredAsync(
-            int? itemId,
-            TransactionType? type,
-            DateTime? startDate,
-            DateTime? endDate)
+                int? itemId,
+                TransactionType? type,
+                DateTime? startDate,
+                DateTime? endDate)
         {
-            var query =
-                _context.Transactions
-                    .Include(t => t.Item)
-                    .AsQueryable();
+            var query = TransactionQuery();
 
             if (itemId.HasValue)
                 query = query.Where(t => t.ItemId == itemId.Value);
@@ -219,10 +232,18 @@ namespace JelycoWarehouse.Services
                 query = query.Where(t => t.Type == type.Value);
 
             if (startDate.HasValue)
-                query = query.Where(t => t.Date >= startDate.Value);
+            {
+                var start = startDate.Value.Date;
+
+                query = query.Where(t => t.Date >= start);
+            }
 
             if (endDate.HasValue)
-                query = query.Where(t => t.Date <= endDate.Value);
+            {
+                var endExclusive = endDate.Value.Date.AddDays(1);
+
+                query = query.Where(t => t.Date < endExclusive);
+            }
 
             return await query
                 .OrderByDescending(t => t.Date)
@@ -313,6 +334,16 @@ namespace JelycoWarehouse.Services
 
                     break;
             }
+        }
+
+        private IQueryable<Transaction> TransactionQuery()
+        {
+            return _context.Transactions
+                .Include(t => t.Item)
+                .Include(t => t.RecordedByUser)
+                .Include(t => t.SupplierDelivery)
+                .Include(t => t.WarehouseRelease)
+                .Include(t => t.InventoryAdjustment);
         }
 
         /// <summary>

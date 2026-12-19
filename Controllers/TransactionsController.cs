@@ -26,22 +26,14 @@ namespace JelycoWarehouse.Controllers
 
         // GET: api/transactions
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<TransactionDto>>> GetTransactions()
+        public async Task<ActionResult<IEnumerable<TransactionDto>>>
+            GetTransactions()
         {
             var transactions = await _transactionService.GetAllAsync();
 
-            return Ok(transactions.Select(t => new TransactionDto
-            {
-                Id = t.Id,
-                ItemId = t.ItemId,
-                ItemName = t.Item?.Name ?? string.Empty,
-                Quantity = t.Quantity,
-                Type = t.Type.ToString(),
-                Date = t.Date
-            }));
+            return Ok(transactions.Select(MapTransaction));
         }
 
-        // GET: api/transactions/5
         [HttpGet("{id}")]
         public async Task<ActionResult<TransactionDto>> GetTransaction(int id)
         {
@@ -50,15 +42,7 @@ namespace JelycoWarehouse.Controllers
             if (transaction == null)
                 return NotFound();
 
-            return Ok(new TransactionDto
-            {
-                Id = transaction.Id,
-                ItemId = transaction.ItemId,
-                ItemName = transaction.Item?.Name ?? string.Empty,
-                Quantity = transaction.Quantity,
-                Type = transaction.Type.ToString(),
-                Date = transaction.Date
-            });
+            return Ok(MapTransaction(transaction));
         }
 
         // POST: api/transactions
@@ -79,18 +63,13 @@ namespace JelycoWarehouse.Controllers
 
             await _transactionService.AddAsync(transaction);
 
+            var savedTransaction =
+                await _transactionService.GetByIdAsync(transaction.Id);
+
             return CreatedAtAction(
                 nameof(GetTransaction),
                 new { id = transaction.Id },
-                new TransactionDto
-                {
-                    Id = transaction.Id,
-                    ItemId = transaction.ItemId,
-                    ItemName = transaction.Item?.Name ?? string.Empty,
-                    Quantity = transaction.Quantity,
-                    Type = transaction.Type.ToString(),
-                    Date = transaction.Date
-                });
+                MapTransaction(savedTransaction ?? transaction));
         }
 
         // PUT: api/transactions/5
@@ -124,21 +103,23 @@ namespace JelycoWarehouse.Controllers
             DateTime? startDate,
             DateTime? endDate)
         {
+            if (startDate.HasValue &&
+                endDate.HasValue &&
+                startDate.Value.Date > endDate.Value.Date)
+            {
+                return BadRequest(new
+                {
+                    message = "Start date cannot be after end date."
+                });
+            }
+
             var transactions = await _transactionService.GetFilteredAsync(
                 itemId,
                 type,
                 startDate,
                 endDate);
 
-            return Ok(transactions.Select(t => new TransactionDto
-            {
-                Id = t.Id,
-                ItemId = t.ItemId,
-                ItemName = t.Item?.Name ?? string.Empty,
-                Quantity = t.Quantity,
-                Type = t.Type.ToString(),
-                Date = t.Date
-            }));
+            return Ok(transactions.Select(MapTransaction));
         }
 
         // DELETE: api/transactions/5
@@ -152,6 +133,30 @@ namespace JelycoWarehouse.Controllers
             await _transactionService.DeleteAsync(id);
 
             return NoContent();
+        }
+
+        private static TransactionDto MapTransaction(Transaction t)
+        {
+            return new TransactionDto
+            {
+                Id = t.Id,
+                ItemId = t.ItemId,
+                ItemName = t.Item?.Name ?? string.Empty,
+                Quantity = t.Quantity,
+                Type = t.Type.ToString(),
+                Date = t.Date,
+
+                RecordedBy =
+                    !string.IsNullOrWhiteSpace(t.RecordedByUser?.FullName)
+                        ? t.RecordedByUser.FullName
+                        : t.RecordedByUser?.UserName ?? "Not recorded",
+
+                Reference =
+                    t.SupplierDelivery?.DeliveryReference
+                    ?? t.WarehouseRelease?.ReleaseReference
+                    ?? t.InventoryAdjustment?.AdjustmentReference
+                    ?? "-"
+            };
         }
     }
 }
