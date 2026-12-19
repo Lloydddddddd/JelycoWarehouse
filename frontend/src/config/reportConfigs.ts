@@ -1,3 +1,4 @@
+
 import type { IconType } from "react-icons";
 
 import {
@@ -37,7 +38,39 @@ export interface ReportConfig {
   columns: Column<any>[];
 }
 
+// Feature #22: Preserve the calendar date returned by the API
+// to prevent unwanted timezone conversions.
+function formatReportDate(value?: string): string {
+  if (!value) {
+    return "-";
+  }
+
+  const date = value.slice(0, 10);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return "-";
+  }
+
+  const [year, month, day] = date
+    .split("-")
+    .map(Number);
+
+  return new Date(
+    year,
+    month - 1,
+    day
+  ).toLocaleDateString("en-PH", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export const reportConfigs: Record<ReportType, ReportConfig> = {
+  // ========================================
+  // INVENTORY REPORT
+  // ========================================
+
   inventory: {
     title: "Inventory Report",
     description: "Current warehouse stock",
@@ -92,6 +125,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
     ],
   },
 
+  // ========================================
+  // TRANSACTION REPORT
+  // ========================================
+
   transactions: {
     title: "Transaction Report",
     description: "Stock movement history",
@@ -105,16 +142,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
     columns: [
       {
         header: "Date",
+        accessor: "date",
         sortable: true,
         render: (row: any) =>
-          new Date(row.date).toLocaleDateString(
-            "en-PH",
-            {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            }
-          ),
+          formatReportDate(row.date),
       },
       {
         header: "Item",
@@ -143,6 +174,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
       },
     ],
   },
+
+  // ========================================
+  // LOW STOCK REPORT
+  // ========================================
 
   lowStock: {
     title: "Low Stock Report",
@@ -187,6 +222,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
       },
     ],
   },
+
+  // ========================================
+  // EXPIRING ITEMS REPORT
+  // ========================================
 
   expiring: {
     title: "Expiring Items",
@@ -248,6 +287,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
     ],
   },
 
+  // ========================================
+  // SUPPLIER DELIVERIES REPORT
+  // ========================================
+
   deliveries: {
     title: "Supplier Deliveries",
     description: "Delivery history",
@@ -271,16 +314,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
       },
       {
         header: "Delivery Date",
+        accessor: "deliveryDate",
         sortable: true,
         render: (row: any) =>
-          new Date(row.deliveryDate).toLocaleDateString(
-            "en-PH",
-            {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            }
-          ),
+          formatReportDate(row.deliveryDate),
       },
       {
         header: "Total Quantity",
@@ -294,6 +331,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
       },
     ],
   },
+
+  // ========================================
+  // WAREHOUSE RELEASES REPORT
+  // ========================================
 
   releases: {
     title: "Warehouse Releases",
@@ -313,16 +354,10 @@ export const reportConfigs: Record<ReportType, ReportConfig> = {
       },
       {
         header: "Release Date",
+        accessor: "releaseDate",
         sortable: true,
         render: (row: any) =>
-          new Date(row.releaseDate).toLocaleDateString(
-            "en-PH",
-            {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            }
-          ),
+          formatReportDate(row.releaseDate),
       },
       {
         header: "Destination",

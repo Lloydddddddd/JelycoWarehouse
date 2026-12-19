@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 
 import { exportToCsv } from "../utils/reportUtils";
@@ -21,65 +22,187 @@ import {
 
 import styles from "./ReportsPage.module.css";
 
+// Reports that support date-range filtering.
+const reportDateFields: Partial<Record<ReportType, string>> = {
+  transactions: "date",
+  deliveries: "deliveryDate",
+  releases: "releaseDate",
+};
+
 export default function ReportsPage() {
   const [selectedReport, setSelectedReport] =
     useState<ReportType>("inventory");
 
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+
+  // Date range filters.
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   const config = reportConfigs[selectedReport];
 
-  useEffect(() => {
-    async function load() {
-      try {
-        setLoading(true);
+  const dateField = reportDateFields[selectedReport];
 
+  const supportsDateFilter = Boolean(dateField);
+
+  const invalidDateRange = Boolean(
+    supportsDateFilter &&
+    fromDate &&
+    toDate &&
+    fromDate > toDate
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setError("");
+
+      try {
         const data = await config.loader();
 
-        setRows(data);
+        if (!cancelled) {
+          setRows(data);
+        }
       } catch (error) {
-        console.error(error);
-        setRows([]);
+        if (!cancelled) {
+          console.error(error);
+          setRows([]);
+          setError("Failed to load report.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
-    load();
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [config]);
 
   const filteredRows = useMemo(() => {
-    if (!search.trim()) return rows;
+    if (invalidDateRange) {
+      return [];
+    }
 
-    return rows.filter((row) =>
-      JSON.stringify(row)
-        .toLowerCase()
-        .includes(search.toLowerCase())
-    );
-  }, [rows, search]);
+    const searchText = search.trim().toLowerCase();
+
+    return rows.filter((row) => {
+      // Existing search functionality.
+      const matchesSearch =
+        !searchText ||
+        JSON.stringify(row)
+          .toLowerCase()
+          .includes(searchText);
+
+      if (!matchesSearch) {
+        return false;
+      }
+
+      // Leave other report types unaffected.
+      if (!dateField || (!fromDate && !toDate)) {
+        return true;
+      }
+
+      const rawDate = row[dateField];
+
+      if (typeof rawDate !== "string") {
+        return false;
+      }
+
+      // Preserve the calendar date returned by the API.
+      const rowDate = rawDate.slice(0, 10);
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(rowDate)) {
+        return false;
+      }
+
+      // Inclusive date range.
+      if (fromDate && rowDate < fromDate) {
+        return false;
+      }
+
+      if (toDate && rowDate > toDate) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [
+    rows,
+    search,
+    dateField,
+    fromDate,
+    toDate,
+    invalidDateRange,
+  ]);
+
+  function handleReportChange(report: ReportType) {
+    if (report === selectedReport) {
+      return;
+    }
+
+    setRows([]);
+    setLoading(true);
+    setSelectedReport(report);
+    setSearch("");
+    setFromDate("");
+    setToDate("");
+    setError("");
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setFromDate("");
+    setToDate("");
+  }
+
+  const actionsDisabled =
+    loading ||
+    Boolean(error) ||
+    invalidDateRange ||
+    filteredRows.length === 0;
 
   function handleExport() {
-    const today = new Date().toISOString().split("T")[0];
+    if (actionsDisabled) return;
+
+    const today = new Date()
+      .toISOString()
+      .split("T")[0];
+
+    const range =
+      supportsDateFilter && (fromDate || toDate)
+        ? `_${fromDate || "all"}_to_${toDate || "all"}`
+        : "";
 
     exportToCsv(
-      `${config.title.replace(/\s+/g, "_")}_${today}.csv`,
+      `${config.title.replace(/\s+/g, "_")}${range}_${today}.csv`,
       filteredRows,
       config.columns
     );
   }
 
   function handlePrint() {
+    if (actionsDisabled) return;
+
+    const range =
+      supportsDateFilter && (fromDate || toDate)
+        ? ` (${fromDate || "Beginning"} to ${toDate || "Latest"})`
+        : "";
+
     printReport(
-      config.title,
+      `${config.title}${range}`,
       filteredRows,
       config.columns
     );
-  }
-
-  if (loading) {
-    return <p>Loading reports...</p>;
   }
 
   return (
@@ -103,7 +226,7 @@ export default function ReportsPage() {
               description={report.description}
               icon={<Icon />}
               active={selectedReport === key}
-              onClick={() => setSelectedReport(key)}
+              onClick={() => handleReportChange(key)}
             />
           );
         })}
@@ -116,33 +239,101 @@ export default function ReportsPage() {
           placeholder="Search report..."
         />
 
+        {supportsDateFilter && (
+          <div className={styles.dateFilters}>
+            <div className={styles.dateField}>
+              <label htmlFor="report-from-date">
+                From date
+              </label>
+
+              <input
+                id="report-from-date"
+                type="date"
+                value={fromDate}
+                onChange={(e) =>
+                  setFromDate(e.target.value)
+                }
+              />
+            </div>
+
+            <div className={styles.dateField}>
+              <label htmlFor="report-to-date">
+                To date
+              </label>
+
+              <input
+                id="report-to-date"
+                type="date"
+                value={toDate}
+                onChange={(e) =>
+                  setToDate(e.target.value)
+                }
+              />
+            </div>
+
+            <Button
+              variant="secondary"
+              onClick={clearFilters}
+            >
+              Clear filters
+            </Button>
+          </div>
+        )}
+
         <div className={styles.actions}>
-          <Button onClick={handlePrint}>
+          <Button
+            onClick={handlePrint}
+            disabled={actionsDisabled}
+          >
             <FiPrinter style={{ marginRight: 8 }} />
             Print
           </Button>
 
-          <Button onClick={handleExport}>
+          <Button
+            onClick={handleExport}
+            disabled={actionsDisabled}
+          >
             <FiDownload style={{ marginRight: 8 }} />
             Export CSV
           </Button>
         </div>
       </div>
 
-      {config.columns.length > 0 ? (
-        <DataTable
-          rowKey={config.rowKey}
-          data={filteredRows}
-          columns={config.columns}
-        />
+      {invalidDateRange ? (
+        <p role="alert" className={styles.error}>
+          From date cannot be after To date.
+        </p>
+      ) : error ? (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      ) : loading ? (
+        <p>Loading reports...</p>
       ) : (
-        <div className={styles.placeholder}>
-          <h3>{config.title}</h3>
+        <>
+          <p className={styles.resultCount}>
+            Showing {filteredRows.length} of{" "}
+            {rows.length} records
+          </p>
 
-          <p>This report has loaded successfully.</p>
-
-          <p>We only need to define its columns.</p>
-        </div>
+          {filteredRows.length === 0 ? (
+            <div className={styles.placeholder}>
+              <h3>No matching records</h3>
+              <p>
+                Try adjusting your search or date range.
+              </p>
+            </div>
+          ) : (
+            <div className={styles.tableWrapper}>
+              <DataTable
+                key={selectedReport}
+                rowKey={config.rowKey}
+                data={filteredRows}
+                columns={config.columns}
+              />
+            </div>
+          )}
+        </>
       )}
     </div>
   );

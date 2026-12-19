@@ -39,3 +39,94 @@
 .placeholder p {
   margin: 0;
 }
+
+.toolbar {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.dateFilters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dateField label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.dateField input {
+  min-height: 38px;
+  width: 160px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #374151;
+  font: inherit;
+  font-size: 14px;
+}
+
+.dateField input:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.actions {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.resultCount {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.error {
+  color: #b91c1c;
+  font-size: 14px;
+  margin: 0;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+  .reportGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dateFilters {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .reportGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dateFilters {
+    width: 100%;
+  }
+
+  .dateField {
+    flex: 1 1 140px;
+  }
+
+  .dateField input {
+    width: 100%;
+  }
+}
